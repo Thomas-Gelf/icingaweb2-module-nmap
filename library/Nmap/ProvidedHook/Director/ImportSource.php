@@ -54,6 +54,14 @@ class ImportSource extends ImportSourceHook
             }
         }
 
+        if ($currentIp !== null) {
+            $result[] = (object)[
+                'ip' => $currentIp,
+                'mac' => $currentMac,
+                'host' => $currentHost,
+            ];
+        }
+
         return $result;
     }
 
