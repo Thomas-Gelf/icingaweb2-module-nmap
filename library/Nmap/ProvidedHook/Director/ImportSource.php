@@ -40,7 +40,7 @@ class ImportSource extends ImportSourceHook
                     ];
                 }
                 if ($requireHost === 'y') {
-                    $currentMac = null;
+                    $currentIp = $currentMac = $currentHost = null;
                     continue;
                 }
                 $currentIp = $m[1];
