@@ -14,44 +14,25 @@ class ImportSource extends ImportSourceHook
         $range = $this->getSetting('subnet');
         $requireHost = $this->getSetting('require_hostname', 'y');
 
-        $cmd = sprintf("/usr/bin/nmap -sn %s", escapeshellarg($range));
-        $currentIp = $currentMac = $currentHost = null;
+        $cmd = sprintf("/usr/bin/nmap -sn -oG - %s", escapeshellarg($range));
         $result = [];
         $output = `$cmd`;
 
         foreach (preg_split('/\n/', $output) as $line) {
-            if (preg_match('/^Nmap scan report for (.+) \((.+)\)/', $line, $m)) {
-                if ($currentIp !== null) {
-                    $result[] = (object)[
-                        'ip' => $currentIp,
-                        'mac' => $currentMac,
-                        'host' => $currentHost,
-                    ];
-                }
-                $currentIp = $m[2];
-                $currentHost = $m[1];
-                $currentMac = null;
-            } elseif (preg_match('/^Nmap scan report for ([\d\.]+)/', $line, $m)) {
-                if ($currentIp !== null) {
-                    $result[] = (object)[
-                        'ip' => $currentIp,
-                        'mac' => $currentMac,
-                        'host' => $currentHost,
-                    ];
-                }
-                if ($requireHost === 'y') {
-                    $currentMac = null;
-                    continue;
-                }
-                $currentIp = $m[1];
-                $currentHost = $m[1];
-                $currentMac = null;
-            } elseif (preg_match('/^MAC Address: (.+) /', $line, $m)) {
-                // Will never happen, this requires root permissions:
-                if ($currentMac === null) {
-                    $currentMac = $m[1];
-                }
+            // Grepable format: Host: <ip> (<hostname>)\tStatus: Up
+            if (!preg_match('/^Host:\s+([\d.]+)\s+\(([^)]*)\)\s+Status:\s+Up\b/', $line, $m)) {
+                continue;
             }
+            $ip   = $m[1];
+            $host = $m[2] !== '' ? $m[2] : null;
+            if ($requireHost === 'y' && $host === null) {
+                continue;
+            }
+            $result[] = (object)[
+                'ip'   => $ip,
+                'mac'  => null,
+                'host' => $host ?? $ip,
+            ];
         }
 
         return $result;
